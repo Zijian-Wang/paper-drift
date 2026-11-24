@@ -1,0 +1,98 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>心灵窗口 · 放一艘纸船</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141918;color:#eae4ca;display:grid;place-items:center;min-height:100dvh;font:13px system-ui;color-scheme:dark}main{position:relative;width:min(100vw,56.25dvh);aspect-ratio:9/16;overflow:hidden;border-radius:0;background:#174940;box-shadow:0 26px 100px #000}main[data-palette="1"] canvas{filter:saturate(.62) contrast(.84) brightness(1.18) hue-rotate(9deg)}main[data-palette="2"] canvas{filter:hue-rotate(32deg) brightness(.77) saturate(.87)}canvas{width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated}main.clean{border-radius:0;box-shadow:none}button{cursor:pointer;border:1px solid #d6e2c16b;border-radius:30px;background:#183a32e6;padding:11px 21px;color:inherit;font:inherit}.panel{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;background:#0b1e1c45;gap:14px;z-index:2;padding:18px}h1,p{margin:0}h1{font-size:clamp(22px,5vw,36px);font-weight:450;letter-spacing:.2em}p{color:#dedfcc;line-height:1.8}small{font-size:10px;letter-spacing:.25em;color:#dedfcc}.bar{position:absolute;top:10px;right:10px;display:flex;gap:5px;z-index:3}.bar button{font-size:10px;padding:5px 9px;background:#132b264f}.bar[hidden],.panel[hidden]{display:none}@media(max-width:480px){main{border-radius:0;box-shadow:none}}
+</style>
+<main id=frame><canvas id=cv width=360 height=640 aria-label="纸船漂流，使用方向键或拖动转向"></canvas><div class=bar id=bar><button id=palette aria-label="切换光线">晴溪</button><button id=clean>录屏</button></div><section class=panel id=panel><small>心灵窗口　/　01</small><h1 id=title>放一艘纸船</h1><p id=hint>沿着溪流漂一小段。<br>拖动或按 ← → 转向。</p><button id=go>放船</button></section></main>
+<script>
+'use strict';
+const W=360,H=640,LENGTH=2460,Y=260, canvas=document.getElementById('cv'),g=canvas.getContext('2d'), frame=document.getElementById('frame'), bar=document.getElementById('bar'), panel=document.getElementById('panel'), go=document.getElementById('go');
+const $=s=>document.getElementById(s),PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+let t=0,s=0,x=180,v=0,pointer=null,keys={},state='ready',finished=0,wake=[],clean=false;
+function rnd(a){let q=sin(a*127.1+311.7)*43758.5453;return q-Math.floor(q)}
+function river(y){let c=180+sin(y*.0033)*41+sin(y*.0083+.6)*12;return [c-115-sin(y*.007)*14,c+116+sin(y*.006+2)*12]}
+function poly(a,color){g.fillStyle=color;g.beginPath();a.forEach(([u,v],i)=>i?g.lineTo(u,v):g.moveTo(u,v));g.closePath();g.fill()}
+const rocks=[],grass=[];
+for(let i=0;i<2400;i++){let y=i*1.38-440,r=river(y),u=r[0]+5+rnd(i)*((r[1]-r[0])-10),a=2+rnd(i+17)*9;if(i%111===0){a+=12;}else if(rnd(i+909)>.27+.13*sin(y*.025+u*.08)||Math.abs(u-(r[0]+r[1])/2)<21&&rnd(i+168)>.35)continue; rocks.push({y,u,a,b:a*(.55+rnd(i+30)*.4),rot:rnd(i+60)*7,d:rnd(i+61),k:i})}
+for(let i=0;i<1150;i++){let y=i*2.8-380,r=river(y),side=i%2?1:-1,u=side===1?r[1]+rnd(i+31)*42:r[0]-rnd(i+31)*42;grass.push([u,y,side,rnd(i+27),i]);}
+const light=document.createElement('canvas');light.width=144;light.height=256;const lg=light.getContext('2d'),im=lg.createImageData(144,256),buf=im.data;
+function caustic(off){
+ let p=0;
+ for(let j=0;j<256;j++){let yy=j*2.5+off;
+ for(let i=0;i<144;i++){let xx=i*2.5;
+ let a=sin(xx*.156+yy*.107+t*.64+sin(yy*.091-xx*.022-t*.52)*1.38)+sin(xx*.07-yy*.184+t*.79+sin(xx*.063+yy*.024+t*.69)*1.24);
+ let b=Math.max(0,1-Math.abs(a)*6.0),r=river(yy),depth=Math.min(xx-r[0],r[1]-xx),mask=clamp(depth/18,0,1);
+ buf[p++]=198;buf[p++]=238;buf[p++]=150;buf[p++]=mask*b*(32+21*sin(xx*.017+yy*.012-t*.35));
+ }}
+ lg.putImageData(im,0,0);g.globalCompositeOperation='screen';g.imageSmoothingEnabled=true;g.drawImage(light,0,0,W,H);g.globalCompositeOperation='source-over';
+}
+function drawBank(off,side){
+ const edge=[];for(let y=-8;y<=H+8;y+=4){const q=river(off+y);edge.push([q[side]+sin((off+y)*.9)*1.0,y]);}
+ const edgeX=side?W:0, sign=side?1:-1;
+ poly([[edgeX,-8],...edge,[edgeX,H+8]],'#637e63');
+ poly([[edgeX,-8],...edge.map(([x,y])=>[x+sign*(4+sin(y*.1+off*.1)*2),y]),[edgeX,H+8]],'#355548');
+ poly([[edgeX,-8],...edge.map(([x,y])=>[x+sign*(10+sin((y+off)*.041)*5),y]),[edgeX,H+8]],'#28443c');
+}
+function draw(off){
+ let bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#1e625e');bg.addColorStop(.46,'#3e8a76');bg.addColorStop(1,'#235b57');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ for(let j=-8;j<H+8;j+=4){let r=river(j+off);g.fillStyle='#a5c08326';g.fillRect(r[0],j,15,4);g.fillRect(r[1]-15,j,15,4)}
+ for(const q of rocks){let z=q.y-off;if(z< -35||z>H+35)continue;
+ let wob=sin(q.y*.1+t*1.3)*.8, px=q.u+wob;
+ g.save();g.translate(px,z);g.rotate(q.rot);
+ g.beginPath();g.ellipse(2,2,q.a*1.05,q.b*1.07,0,0,TAU);g.fillStyle='#17463c66';g.fill();
+ const rg=g.createLinearGradient(-q.a,-q.b,q.a,q.b);
+ const pal=[['#7b9c75','#426e62'],['#96a083','#537867'],['#539786','#2f615a'],['#b5b18a','#627d69']];
+ const c=pal[Math.min(3,q.d*4|0)];rg.addColorStop(0,c[0]);rg.addColorStop(.65,c[1]);rg.addColorStop(1,'#305d55');
+ g.beginPath();g.ellipse(0,0,q.a,q.b,0,0,TAU);g.fillStyle=rg;g.fill();
+ if(q.a>11){g.strokeStyle='#c0ca8829';g.lineWidth=1;g.beginPath();g.ellipse(-1,-1,q.a*.78,q.b*.77,0,3.25,5.5);g.stroke()}
+ g.restore();
+ }
+ caustic(off);
+ for(let i=0;i<110;i++){let wy=((rnd(i+99)*3400+3900-s*.17)%3300)-440,py=wy-off;if(py<0||py>H)continue;let r=river(wy),px=r[0]+12+rnd(i+231)*(r[1]-r[0]-24)+5*sin(i+t);g.fillStyle=i%3?'#cef0c135':'#f9edb875';g.fillRect(px,py,2+rnd(i+49)*4,1)}
+ drawBank(off,0);drawBank(off,1);
+ for(const [u,wy,side,k,i] of grass){let y=wy-off;if(y< -20||y>H+20)continue;let c=i%7===0?'#abb67a':i%3===0?'#648a64':'#476c53';if(i%5===0){for(let l=-1;l<=1;l++){let h=(4+k*11)/(1+Math.abs(l)*.25);poly([[u-1,y],[u+1,y],[u+side*(2+k*3)+l*4+sin(t*.9+i),y-h]],c)}}else {g.fillStyle=c;g.fillRect(u,y,1+k*2,1+k*2);}}
+ // A wake grows downstream from each stern sample while the boat continues upriver on screen.
+ for(let l of [-1,1])for(let j=1;j<wake.length;j++){
+  let a=wake[j-1],b=wake[j],f=j/wake.length;
+  g.strokeStyle='rgba(213,247,211,'+(.58*(1-f)**1.55)+')';g.lineWidth=j<8?1.1:.75;g.beginPath();g.moveTo(a.x+l*(5+j*.81),a.y-off);g.lineTo(b.x+l*(5+(j+1)*.81),b.y-off);g.stroke();
+ }
+ boat(x,Y+sin(t*1.8)*1.15,v);
+ let edge=g.createRadialGradient(176,296,184,165,303,410);edge.addColorStop(0,'transparent');edge.addColorStop(1,'#101b1390');g.fillStyle=edge;g.fillRect(0,0,W,H);
+}
+function boat(u,y,turn){
+ g.save();g.translate(u,y);g.rotate(PI-clamp(turn/240,-.43,.43));
+ g.fillStyle='#112e2c42';g.beginPath();g.ellipse(4,8,17,23,-.13,0,TAU);g.fill();
+ poly([[0,-25],[17,7],[9,19],[-7,20],[-17,6]],'#c2aa77');
+ poly([[0,-25],[-17,6],[-7,14],[0,-5]],'#e3d5ae');
+ poly([[0,-25],[17,7],[7,11],[0,-5]],'#bfa77c');
+ poly([[-17,6],[-7,20],[0,15],[0,-5],[-7,14]],'#f6e7bb');
+ poly([[17,7],[9,19],[0,15],[0,-5],[7,11]],'#e1cd98');
+ poly([[0,-22],[-3,5],[0,15],[5,6]],'#fcf2d2');
+ g.strokeStyle='#fff1cb';g.lineWidth=1;g.beginPath();g.moveTo(-17,6);g.lineTo(0,-25);g.lineTo(17,7);g.stroke();g.restore();
+}
+let last=performance.now(),lastWake=0;
+function tick(now){
+ let dt=clamp((now-last)/1000,0,.04);last=now;t+=dt;
+ if(state==='play'){
+  s=Math.min(LENGTH,s+83*dt);
+  let r=river(s),center=(r[0]+r[1])/2;
+  let aim=pointer==null?(keys.right?1:0)-(keys.left?1:0):clamp((pointer-x)/38,-1,1);
+  v+=(aim*540+(center-x)*1.25-v*4.6)*dt;x=clamp(x+v*dt,r[0]+19,r[1]-19);
+  if(t-lastWake>=.052){wake.unshift({x,y:s-16});if(wake.length>28)wake.pop();lastWake=t}
+  if(s>=LENGTH){if(!finished)finished=t;if(t-finished>.65)end();}
+ }
+ draw(s-Y);requestAnimationFrame(tick);
+}
+function start(){state='play';s=0;x=180;v=0;pointer=null;wake=[];finished=0;panel.hidden=true}
+function end(){state='end';if(clean)return;showEnd()}
+function showEnd(){panel.hidden=false;$('title').textContent='漂到了';$('hint').textContent='溪流还在往前。';go.textContent='再放一艘'}
+go.onclick=start;
+function capture(){clean=!clean;bar.hidden=clean;frame.classList.toggle('clean',clean);panel.hidden=clean||state==='play';if(!clean&&state==='end')showEnd();if(clean&&state!=='play')start()}
+$('clean').onclick=capture;let palette=0;$('palette').onclick=()=>{palette=(palette+1)%3;frame.dataset.palette=palette;$('palette').textContent=['晴溪','晨雾','暮蓝'][palette]};
+function pos(e){let r=canvas.getBoundingClientRect();return (e.clientX-r.left)*W/r.width}
+canvas.onpointerdown=e=>{if(state==='end'){start();return}if(state!=='play')return;canvas.setPointerCapture(e.pointerId);pointer=pos(e)};
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))pointer=pos(e)};
+canvas.onpointerup=canvas.onpointercancel=()=>{pointer=null};
+let key=e=>({ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'})[e.key];document.onkeydown=e=>{if(key(e)){e.preventDefault();keys[key(e)]=true}if(e.repeat)return;if(e.key==='Escape'&&clean)capture();if(e.key.toLowerCase()==='c')capture();if(e.key.toLowerCase()==='r'||((e.key===' '||e.key==='Enter')&&state!=='play'&&e.target.tagName!=='BUTTON')){e.preventDefault();start()}};
+document.onkeyup=e=>{if(key(e))keys[key(e)]=false};window.onblur=()=>{keys={};pointer=null};
+requestAnimationFrame(tick);
+</script></html>
