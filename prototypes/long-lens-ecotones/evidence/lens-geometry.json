@@ -1,0 +1,49 @@
+{
+  "inversePairs": 23317,
+  "maxInversePx": 6.821210263296962e-13,
+  "maxBankCoordDrift": 0,
+  "results": [
+    {
+      "h": 510,
+      "topWorldPrior": 675.4385964912279,
+      "topWorldLongLens": 375.83490323685555,
+      "minScale": 0.7845006216328222,
+      "maxScale": 1.3700953170327308
+    },
+    {
+      "h": 552,
+      "topWorldPrior": 709.8368728839641,
+      "topWorldLongLens": 386.54382641639404,
+      "minScale": 0.780080121563752,
+      "maxScale": 1.3887829810747252
+    },
+    {
+      "h": 844,
+      "topWorldPrior": 1522.4961526623574,
+      "topWorldLongLens": 679.0120768164718,
+      "minScale": 0.6756458074319658,
+      "maxScale": 1.4458240088409886
+    },
+    {
+      "h": 1359,
+      "topWorldPrior": 2958.624192059095,
+      "topWorldLongLens": 1486.9098250336474,
+      "minScale": 0.4910899295482801,
+      "maxScale": 1.5458930791545624
+    },
+    {
+      "h": 1725,
+      "topWorldPrior": 3977.673130193906,
+      "topWorldLongLens": 2500.2236773974682,
+      "minScale": 0.42,
+      "maxScale": 1.6169912971405147
+    },
+    {
+      "h": 3600,
+      "topWorldPrior": 9201.91135734072,
+      "topWorldLongLens": 8465.995813023372,
+      "minScale": 0.42,
+      "maxScale": 1.7
+    }
+  ]
+}
