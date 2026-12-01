@@ -1,0 +1,16 @@
+name: Verify Paper Drift
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --check game/river.js && node --check game/wetland-shader.js && node --check game/textures/opening.js
