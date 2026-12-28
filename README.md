@@ -8,4 +8,10 @@ An endless watercolor river. Steer a paper boat with the arrow keys, A/D, or dra
 
 The browser build in `game/` is the current release. The older prototypes, concept art, and editable boat studies are preserved separately under `prototypes/`, `art/`, and `models/`. They are not part of deployment.
 
-The game code in `game/` is [MIT licensed](LICENSE). Art, models, rendered previews, and texture images are not covered by that code license. No portfolio source, credentials, or account configuration are needed.
+## [MIT + NO CLAUDE 1.0](LICENSE)
+
+This license applies to the game code in game/ (HTML, CSS and JavaScript).
+It does not grant rights in visual artwork, textures, models or renders.
+This exclusion also covers embedded textures and rendered previews. The license does not extend to prototypes or Worker code.
+
+No portfolio source, credentials, or account configuration are needed.
